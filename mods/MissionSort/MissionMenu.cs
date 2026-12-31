@@ -70,6 +70,7 @@ namespace CotlMods.MissionSort
             list.PrefillContent(menu._sortingMethods.Concat(open._missions.Select(m => $"{m.Icon} {m.Name}")).ToArray());
             list.OnValueChanged = (Action<int>)Delegate.Combine(list.OnValueChanged, new Action<int>(i => Plugin.Safely(() => open.Chosen(i))));
             list.OnOpenDropdownOverlay = (Action)Delegate.Combine(list.OnOpenDropdownOverlay, new Action(() => Plugin.Safely(open.FitList)));
+            Plugin.Safely(() => PresetSwitch.Add(menu, () => open._mission != null));
             if (open._mission != null)
             {
                 int index = open._gameMethods + open._missions.IndexOf(open._mission);
@@ -124,7 +125,11 @@ namespace CotlMods.MissionSort
         private List<FollowerSelectEntry> Order(IReadOnlyList<FollowerSelectEntry> entries)
         {
             List<Candidate> rated = Missions.Rate(entries, _mission.Type);
-            foreach (Candidate c in rated) c.Requested = c.Available && _requested.Contains(entries[c.Index].FollowerInfo.ID);
+            foreach (Candidate c in rated.Where(c => c.Available))
+            {
+                c.Requested = _requested.Contains(entries[c.Index].FollowerInfo.ID);
+                if (Plugin.Settings.First == Criterion.OldAge) c.Aging = OldAge.Order(FollowerBrain.GetOrCreateBrain(entries[c.Index].FollowerInfo), Plugin.Settings.ShowAge);
+            }
             return MissionOrder.Sort(rated, Plugin.Settings.First, Plugin.Settings.Tolerance).Select(c => entries[c.Index]).ToList();
         }
 
@@ -160,7 +165,17 @@ namespace CotlMods.MissionSort
             _menu.OverrideDefaultOnce((first != null ? first : _menu._followerInfoBoxes[0]).Button);
         }
 
-        /// <summary>"1 day · 84%" in place of the row's age and time in the cult.</summary>
+        /// <summary>
+        /// The card's own words; in English it says "1 days". In Arabic a text runs from right to left, and the game turns
+        /// its numbers round for that.
+        /// </summary>
+        public static string Days(int n)
+        {
+            string days = string.Format(ScriptLocalization.UI_Generic.Days, LocalizeIntegration.ReverseText(n.ToString()));
+            return days == "1 days" ? "1 day" : days;
+        }
+
+        /// <summary>"84% · 1 day" in place of the row's age and time in the cult.</summary>
         private void WriteNumbers()
         {
             if (!Plugin.Settings.ShowNumbers)
@@ -175,14 +190,11 @@ namespace CotlMods.MissionSort
                 if (!rated[i].Available) continue;
                 if (!_roles.ContainsKey(boxes[i])) _roles[boxes[i]] = boxes[i].FollowerRole.text;
                 Candidate c = rated[i];
-                // The card's own words; in English it says "1 days".
-                // In Arabic a text runs from right to left, and the game turns its numbers round for that.
-                string days = string.Format(ScriptLocalization.UI_Generic.Days, LocalizeIntegration.ReverseText(c.Days.ToString()));
-                if (days == "1 days") days = "1 day";
                 string chance = LocalizeIntegration.ReverseText($"{c.Percent}%").Colour(StaticColors.ColorForThreshold(c.Chance));
+                string age = Plugin.Settings.First == Criterion.OldAge ? " · " + OldAge.Text(FollowerBrain.GetOrCreateBrain(boxes[i].FollowerInfo), Plugin.Settings.ShowAge) : "";
                 // A disciple's name shows an icon where others have their level.
                 string level = boxes[i].FollowerInfo.IsDisciple ? $"{ScriptLocalization.Interactions.Level} {c.Level.ToNumeral()} · " : "";
-                boxes[i].FollowerRole.text = $"{level}{_mission.Icon} {chance} · {days}";
+                boxes[i].FollowerRole.text = $"{level}{_mission.Icon} {chance} · {Days(c.Days)}{age}";
             }
         }
 

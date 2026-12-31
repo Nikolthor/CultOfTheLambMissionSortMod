@@ -1,6 +1,6 @@
 # Mission Sort for Cult of the Lamb
 
-A BepInEx mod for the missionary menu. It adds the resources to the **Sort By** list: pick lumber, stone or anything else, and the follower to send is at the top, with the chance and the days in every row. Presets decide what matters most: the chance of coming back, the days or the level.
+A BepInEx mod for the missionary menu. It adds the resources to the **Sort By** list: pick lumber, stone or anything else, and the follower to send is at the top, with the chance and the days in every row. Presets decide what matters most: the chance of coming back, the days, the level or how soon a follower will be too old.
 
 ![The missionary menu sorted by lumber: every follower's row shows the chance and the days, and the card on the right shows the same numbers](images/rows.png)
 
@@ -33,6 +33,8 @@ The mod writes nothing to the save and does not touch the game's achievement cod
 - `MissionMenu`: adds the missions to the menu's own sorting list, puts the rows in order and writes the numbers into them.
 - `Missions`: asks the game. Which missions there are, the chance and the days all come from the game's own code, so new missions and changed chances are picked up.
 - `MissionOrder`: the order itself, without any reference to the game.
+- `OldAge`: how many days a follower has left, and the icon for it.
+- `PresetSwitch`: the preset in the bottom line of the menu, and its names in the game's languages.
 - `ModSettings`: presets and the two values behind them.
 - `Patches/MissionaryMenuPatch`: the Harmony hooks. An error in any of them goes to the log, and the menu stays as the game made it.
 

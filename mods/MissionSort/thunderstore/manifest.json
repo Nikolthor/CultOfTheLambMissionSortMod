@@ -1,8 +1,8 @@
 {
   "name": "Mission_Sort",
-  "version_number": "0.1.0",
+  "version_number": "0.2.0",
   "website_url": "https://github.com/Nikolthor/CultOfTheLambMissionSortMod",
-  "description": "Adds resources to the sorting list of the missionary menu: pick one, and the follower to send is at the top, with the chance and the days in every row. Presets for safety, speed or low levels. Writes nothing to your save.",
+  "description": "Adds resources to the sorting list of the missionary menu: pick one, and the follower to send is at the top, with the chance and the days in every row. Presets for safety, speed, low levels or old age. Writes nothing to your save.",
   "dependencies": [
     "BepInEx-BepInExPack_CultOfTheLamb-5.4.2101"
   ]

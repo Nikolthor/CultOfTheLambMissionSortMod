@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
@@ -11,6 +12,7 @@ namespace CotlMods.MissionSort
         Balanced,
         QuickReturn,
         SaveLevels,
+        BeforeOldAge,
         Custom,
     }
 
@@ -24,12 +26,16 @@ namespace CotlMods.MissionSort
         /// <summary>LastMission when the player went back to one of the game's own orders.</summary>
         public const string GameOrder = "NONE";
 
+        private static readonly Preset[] Ready = { Preset.SaveLives, Preset.Balanced, Preset.QuickReturn, Preset.SaveLevels, Preset.BeforeOldAge };
+
         private readonly ConfigFile _file;
         private readonly ConfigEntry<Preset> _preset;
         private readonly ConfigEntry<Criterion> _first;
         private readonly ConfigEntry<int> _tolerance;
+        private readonly ConfigEntry<AgeDisplay> _showAge;
         private readonly ConfigEntry<bool> _showNumbers;
         private readonly ConfigEntry<string> _lastMission;
+        private readonly ConfigEntry<string> _ownOrder;
         private bool _quiet;
         private bool _toldUnsaved;
 
@@ -45,9 +51,16 @@ namespace CotlMods.MissionSort
                 "Balanced: fewer days and a lower level among followers whose chance is almost the best (up to 10 points lower).\n" +
                 "QuickReturn: the fewest days, then the best chance.\n" +
                 "SaveLevels: the lowest level, then almost the best chance and fewer days.\n" +
-                "Custom: your own two values below.", null, new ConfigurationManagerAttributes { Order = 3 }));
+                "BeforeOldAge: those who will soon be too old for missions (or die of rot), then almost the best chance and fewer days.\n" +
+                "Custom: your own two values below.", null, new ConfigurationManagerAttributes { Order = 4 }));
+            _showAge = file.Bind("1. Order", "ShowAge", AgeDisplay.Icon, new ConfigDescription(
+                "Only for BeforeOldAge: what the rows say about old age. The order goes by the same.\n" +
+                "Age: the age, as in the game. It says little about somebody who came back from the dead.\n" +
+                "Icon: a colour. Red: 5 days or less until old age, orange: 10, yellow: 15, green: more. The game keeps this limit hidden.\n" +
+                "Days: the exact number of days until old age.",
+                null, new ConfigurationManagerAttributes { Order = 3, DispName = "Show old age as (Before Old Age)" }));
             _first = file.Bind("1. Order", "ComesFirst", FirstOf(Preset.Balanced), new ConfigDescription(
-                "What comes first: the chance, the number of days or the level.\n" +
+                "What comes first: the chance, the number of days, the level or old age.\n" +
                 "Changing it switches the preset. In the file it counts only with Preset = Custom.",
                 null, new ConfigurationManagerAttributes { Order = 2, DispName = "What comes first" }));
             _tolerance = file.Bind("1. Order", "ChanceTolerance", ToleranceOf(Preset.Balanced), new ConfigDescription(
@@ -60,6 +73,9 @@ namespace CotlMods.MissionSort
             _lastMission = file.Bind("3. Memory", "LastMission", "", new ConfigDescription(
                 "The resource chosen last, written by the mod. Empty: the first in the list. " + GameOrder + ": the game's own orders.",
                 null, new ConfigurationManagerAttributes { Browsable = false }));
+            _ownOrder = file.Bind("3. Memory", "OwnOrder", "", new ConfigDescription(
+                "Your values of the preset Custom, written by the mod, so that they are still there after you have looked at other presets.",
+                null, new ConfigurationManagerAttributes { Browsable = false }));
 
             Validate();
             _preset.SettingChanged += (_, __) =>
@@ -70,17 +86,30 @@ namespace CotlMods.MissionSort
             };
             _first.SettingChanged += (_, __) => ValueChanged();
             _tolerance.SettingChanged += (_, __) => ValueChanged();
+            _showAge.SettingChanged += (_, __) => { if (!_quiet) Changed?.Invoke(); };
             _showNumbers.SettingChanged += (_, __) => { if (!_quiet) Changed?.Invoke(); };
         }
 
+        public Preset Preset => _preset.Value;
         public Criterion First => _preset.Value == Preset.Custom ? _first.Value : FirstOf(_preset.Value);
         public int Tolerance => _preset.Value == Preset.Custom ? _tolerance.Value : ToleranceOf(_preset.Value);
+        public AgeDisplay ShowAge => _showAge.Value;
         public bool ShowNumbers => _showNumbers.Value;
 
         public string LastMission
         {
             get => _lastMission.Value ?? "";
             set => Set(_lastMission, value);
+        }
+
+        /// <summary>The preset after or before this one, for the buttons in the menu. Custom is among them once the player has values of their own.</summary>
+        public void Step(int by)
+        {
+            List<Preset> all = Ready.ToList();
+            if (_preset.Value == Preset.Custom || Own(out _, out _)) all.Add(Preset.Custom);
+            Set(_preset, all[(all.IndexOf(_preset.Value) + by + all.Count) % all.Count]);
+            FollowPreset();
+            Changed?.Invoke();
         }
 
         /// <summary>Picks up a file edited by hand; called when the menu opens. Whatever is in it, the settings stay usable.</summary>
@@ -109,7 +138,10 @@ namespace CotlMods.MissionSort
         {
             if (!Enum.IsDefined(typeof(Preset), _preset.Value)) Set(_preset, Unknown(_preset, Preset.Balanced));
             if (!Enum.IsDefined(typeof(Criterion), _first.Value)) Set(_first, Unknown(_first, Criterion.Chance));
-            FollowPreset();
+            if (!Enum.IsDefined(typeof(AgeDisplay), _showAge.Value)) Set(_showAge, Unknown(_showAge, AgeDisplay.Icon));
+            // In a file with Custom the two values count, whatever was remembered.
+            if (_preset.Value == Preset.Custom) Remember();
+            else FollowPreset();
         }
 
         private static T Unknown<T>(ConfigEntry<T> entry, T instead)
@@ -121,17 +153,37 @@ namespace CotlMods.MissionSort
         private void FollowPreset()
         {
             Preset p = _preset.Value;
-            if (p == Preset.Custom) return;
-            Set(_first, FirstOf(p));
-            Set(_tolerance, ToleranceOf(p));
+            Criterion first = FirstOf(p);
+            int tolerance = ToleranceOf(p);
+            // Custom without values of its own starts from what was there.
+            if (p == Preset.Custom && !Own(out first, out tolerance)) return;
+            Set(_first, first);
+            Set(_tolerance, tolerance);
         }
+
+        private void Remember()
+        {
+            if (Named(_first.Value, _tolerance.Value) == Preset.Custom) Set(_ownOrder, $"{_first.Value} {_tolerance.Value}");
+        }
+
+        private bool Own(out Criterion first, out int tolerance)
+        {
+            first = default;
+            tolerance = 0;
+            string[] parts = (_ownOrder.Value ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length == 2 && Enum.TryParse(parts[0], true, out first) && Enum.IsDefined(typeof(Criterion), first)
+                && int.TryParse(parts[1], out tolerance) && tolerance >= 0 && tolerance <= 100 && Named(first, tolerance) == Preset.Custom;
+        }
+
+        // The values of a preset are that preset; anything else is the player's own.
+        private static Preset Named(Criterion first, int tolerance) =>
+            Ready.Where(p => FirstOf(p) == first && ToleranceOf(p) == tolerance).DefaultIfEmpty(Preset.Custom).First();
 
         private void ValueChanged()
         {
             if (_quiet) return;
-            // The values of a preset are that preset; anything else is the player's own.
-            Set(_preset, new[] { Preset.SaveLives, Preset.Balanced, Preset.QuickReturn, Preset.SaveLevels }
-                .Where(p => FirstOf(p) == _first.Value && ToleranceOf(p) == _tolerance.Value).DefaultIfEmpty(Preset.Custom).First());
+            Set(_preset, Named(_first.Value, _tolerance.Value));
+            Remember();
             Changed?.Invoke();
         }
 
@@ -156,11 +208,11 @@ namespace CotlMods.MissionSort
         }
 
         private static Criterion FirstOf(Preset p) =>
-            p == Preset.QuickReturn ? Criterion.Days : p == Preset.SaveLevels ? Criterion.Level : Criterion.Chance;
+            p == Preset.QuickReturn ? Criterion.Days : p == Preset.SaveLevels ? Criterion.Level : p == Preset.BeforeOldAge ? Criterion.OldAge : Criterion.Chance;
 
         private static int ToleranceOf(Preset p) => p == Preset.SaveLives || p == Preset.QuickReturn ? 0 : 10;
 
-        public override string ToString() => $"preset {_preset.Value}, {First} first, tolerance {Tolerance}, numbers {ShowNumbers}";
+        public override string ToString() => $"preset {_preset.Value}, {First} first, tolerance {Tolerance}, old age as {ShowAge}, numbers {ShowNumbers}";
     }
 
     /// <summary>Read by BepInEx.ConfigurationManager through reflection, by field name; no reference to it is needed.</summary>
