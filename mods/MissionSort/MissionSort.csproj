@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MissionSort</AssemblyName>
+    <RootNamespace>CotlMods.MissionSort</RootNamespace>
+    <Product>MissionSort</Product>
+    <Version>0.1.0</Version>
+    <Description>Sorts followers for a mission by days, chance and level, and shows the numbers in the list.</Description>
+    <!-- GUID never changes after the first release (configs and dependencies key off it) -->
+    <BepInExPluginGuid>nikolthor.cotl.missionsort</BepInExPluginGuid>
+  </PropertyGroup>
+</Project>
