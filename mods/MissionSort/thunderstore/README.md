@@ -4,6 +4,8 @@ You want lumber, and thirty followers could go and get it. The chance of coming 
 
 Mission Sort puts the resources into the **Sort By** list of the missionary menu. Pick lumber, and the follower to send is at the top.
 
+![The missionary menu sorted by lumber: every follower's row shows the chance and the days, and the card on the right shows the same numbers](https://raw.githubusercontent.com/Nikolthor/CultOfTheLambMissionSortMod/main/images/rows.png)
+
 ## What it does
 
 - **Sort by resource.** Every mission you have unlocked is in the **Sort By** list, below the game's own orders.
@@ -47,6 +49,8 @@ Change the settings in either place:
 
 - **In the game:** press **F1**. This needs [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/); the mod also works without it. The open menu is sorted again right away.
 - **In the config:** edit `BepInEx/config/nikolthor.cotl.missionsort.cfg`, or use your mod manager's config editor. The file is read every time you open the missionary menu.
+
+![The settings of Mission Sort in the F1 window](https://raw.githubusercontent.com/Nikolthor/CultOfTheLambMissionSortMod/main/images/settings.png)
 
 | Setting | What it does |
 |---|---|

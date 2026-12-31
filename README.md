@@ -2,6 +2,8 @@
 
 A BepInEx mod for the missionary menu. It adds the resources to the **Sort By** list: pick lumber, stone or anything else, and the follower to send is at the top, with the chance and the days in every row. Presets decide what matters most: the chance of coming back, the days or the level.
 
+![The missionary menu sorted by lumber: every follower's row shows the chance and the days, and the card on the right shows the same numbers](images/rows.png)
+
 ## Installation
 
 - **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install [Mission Sort from Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/Mission_Sort/). BepInEx comes with it.
