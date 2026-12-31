@@ -8,8 +8,8 @@ A BepInEx mod for the missionary menu. It adds the resources to the **Sort By** 
 
 - **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install [Mission Sort from Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/Mission_Sort/). BepInEx comes with it.
 - **By hand:**
-  1. Install [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/).
-  2. Download the mod from [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/Mission_Sort/) ("Manual Download") and put `MissionSort.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
+  1. Install BepInEx: [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/) (Thunderstore) or [Cult of the Lamb BepInEx 5 Pack](https://www.nexusmods.com/cultofthelamb/mods/31) (Nexus Mods).
+  2. Download the mod from [Nexus Mods](https://www.nexusmods.com/cultofthelamb/mods/144) or [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/Mission_Sort/) ("Manual Download") and put `MissionSort.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
 - **Optional:** [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/), to change the settings in game with F1.
 
 What the mod does, presets, settings and compatibility: [the mod's page](mods/MissionSort/thunderstore/README.md). Changes by version: [CHANGELOG](mods/MissionSort/thunderstore/CHANGELOG.md).
